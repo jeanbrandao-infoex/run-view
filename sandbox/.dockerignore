@@ -1,0 +1,5 @@
+readers/tests/
+readers/requirements-dev.txt
+**/__pycache__/
+**/*.egg-info/
+**/.pytest_cache/

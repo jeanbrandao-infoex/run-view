@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infoex-readers"
+version = "0.1.0"
+description = "Leitores fixos do executor: PDF, Excel, OFX e CSV com os totais impressos, e o Markdown para a montagem."
+requires-python = ">=3.12"
+dependencies = [
+  "pdfplumber==0.11.7",
+  "openpyxl==3.1.5",
+]
+
+[project.optional-dependencies]
+understand = ["markitdown[pdf,docx,xlsx]==0.1.4"]
+
+[tool.setuptools]
+packages = ["readers"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

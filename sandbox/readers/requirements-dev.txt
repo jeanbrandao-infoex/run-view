@@ -1,0 +1,3 @@
+# Só para os testes dos leitores (gera os PDFs fictícios). Não entra na imagem do sandbox.
+pytest==9.2.0
+reportlab==5.1.3
