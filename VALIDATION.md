@@ -23,6 +23,32 @@ O ambiente inicial não tinha Go. O compilador foi obtido apenas para este works
 - Integração ao Hubview, providers de IA ou R2.
 - Extração/reconciliação de DRE em PDF real.
 
+## Leitores das Rotinas — 01/12/2026 (branch `rotinas`)
+
+- `sandbox/readers/`:
+  - PDF de texto pelo `pdfplumber` com a posição das colunas;
+  - Excel pelo `openpyxl`, OFX SGML ou XML e CSV em UTF-8 ou Windows-1252;
+  - totais impressos, assinatura do layout, provas da soma e Markdown pelo MarkItDown 0.1.4.
+- `pytest`: 60 testes aprovados, com Python 3.13 local num venv. Rodam só o código da biblioteca sobre arquivos
+  fictícios gerados na hora, nunca um script de job.
+- Cobertos: dois layouts de extrato em PDF (com quebra de página e histórico em duas linhas), OFX com ponto e com
+  vírgula, CSV em Windows-1252, razão em Excel com título, total e débito/crédito em colunas. Um saldo impresso
+  errado faz a prova falhar. Um layout trocado é recusado como "layout novo" antes da leitura.
+- **Não executado:** build da imagem com os leitores (`sandbox/Dockerfile` e `requirements.txt` com o MarkItDown).
+  Sem Docker nesta máquina. O MarkItDown traz o `magika` e o `onnxruntime`, que aumentam a imagem; medir no build.
+- **Não testado ainda:** extratos reais de bancos (ficam na máquina do usuário, fora do repositório).
+
+## Execuções simultâneas — 01/12/2026 (branch `rotinas`)
+
+- `INFOEX_RUN_WORKERS` (1 a 4, padrão 1 no código e 2 no `.env.example`): o worker roda essa quantidade de
+  execuções ao mesmo tempo, cada uma no seu sandbox (o nome do contêiner é o da execução). O `Claim` do Store
+  continua atômico sob o `flock`.
+- Testes compilados para Linux no Windows (`GOOS=linux go test -c`) e rodados no WSL Ubuntu 24.04: `worker`,
+  `jobs`, `api` e `runner` aprovados, inclusive `TestSlotsRunJobsAtTheSameTime` (1 vaga: uma por vez; 2 vagas: as
+  duas juntas). `go vet` (GOOS=linux) aprovado.
+- **Não executado:** `go test -race` (precisa de cgo, e o WSL não tem Go) e `TestRunscIntegration` (o gVisor ainda
+  não está instalado no WSL).
+
 ## Gate de produção
 
 Homologar em servidor Linux com Docker/runsc antes de disponibilizar a ferramenta ao consultor. O teste `TestRunscIntegration` ajuda no smoke; os demais cenários da spec também são necessários. Não interpretar os testes com fake runner como verificação de segurança do sandbox.

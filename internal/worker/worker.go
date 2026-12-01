@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -15,7 +16,13 @@ import (
 type Worker struct {
 	Store  *jobs.Store
 	Runner runner.Runner
+	// Slots is how many jobs run at the same time, each in its own sandbox (default 1). Store.Claim is atomic
+	// under the store flock, so two slots never take the same job. The Hub queue decides who gets a slot.
+	Slots int
 }
+
+// MaxSlots caps concurrent sandboxes: each one may use 1 CPU and 512 MiB.
+const MaxSlots = 4
 
 func (worker *Worker) Once(parent context.Context) error {
 	job, err := worker.Store.Claim()
@@ -98,16 +105,47 @@ func (worker *Worker) Loop(ctx context.Context) error {
 	if err = worker.Store.Recover(); err != nil {
 		return err
 	}
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			if err = worker.Once(ctx); err != nil && !errors.Is(err, jobs.ErrNotFound) {
-				return err
+	return worker.run(ctx, time.Second)
+}
+
+// run keeps Slots claim loops going until the context ends or one of them hits a store error (then all stop).
+func (worker *Worker) run(parent context.Context, every time.Duration) error {
+	slots := worker.Slots
+	if slots < 1 {
+		slots = 1
+	}
+	if slots > MaxSlots {
+		slots = MaxSlots
+	}
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	failures := make(chan error, slots)
+	var group sync.WaitGroup
+	for range slots {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			ticker := time.NewTicker(every)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					if err := worker.Once(ctx); err != nil && !errors.Is(err, jobs.ErrNotFound) {
+						failures <- err
+						cancel()
+						return
+					}
+				}
 			}
-		}
+		}()
+	}
+	group.Wait()
+	select {
+	case err := <-failures:
+		return err
+	default:
+		return nil
 	}
 }
