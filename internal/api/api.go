@@ -87,7 +87,8 @@ func view(job jobs.Job) any {
 		Outputs   []jobs.Output `json:"outputs"`
 		Summary   string        `json:"summary,omitempty"`
 		Error     string        `json:"error,omitempty"`
-	}{job.ID, job.State, job.CreatedAt, job.UpdatedAt, job.Outputs, job.Summary, job.Error}
+		Image     string        `json:"image,omitempty"`
+	}{job.ID, job.State, job.CreatedAt, job.UpdatedAt, job.Outputs, job.Summary, job.Error, job.Image}
 }
 func (api *API) create(res http.ResponseWriter, req *http.Request) {
 	key := req.Header.Get("Idempotency-Key")

@@ -47,6 +47,14 @@ func TestTenantAndIdempotency(t *testing.T) {
 	if res = send("GET", "/v1/jobs/"+value.ID, "qualita", "", "", true); res.Code != 404 {
 		t.Fatal("cross tenant", res.Code)
 	}
+	// The sandbox image recorded by the worker reaches the Hub (it freezes the digest in the routine version).
+	image := "sha256:" + strings.Repeat("c", 64)
+	if _, err := store.Update(value.ID, "oza", func(job *jobs.Job) error { job.Image = image; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if res = send("GET", "/v1/jobs/"+value.ID, "oza", "", "", true); res.Code != 200 || !strings.Contains(res.Body.String(), `"image":"`+image+`"`) {
+		t.Fatalf("image: %d %s", res.Code, res.Body.String())
+	}
 	if res = send("POST", "/v1/jobs", "oza", "generation-1", body, true); res.Code != 200 {
 		t.Fatal("retry", res.Code)
 	}
