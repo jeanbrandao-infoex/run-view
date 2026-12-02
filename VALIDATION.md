@@ -62,8 +62,13 @@ O ambiente inicial não tinha Go. O compilador foi obtido apenas para este works
 - `TestRunscIntegration` com runsc real: aprovado (execução, arquivo coletado, entrada somente leitura, sem rede,
   sem socket do Docker, tempo limite). Nenhum container `infoex.run.managed` ficou para trás.
 - `api`, `jobs`, `runner` e `worker` (compilados para Linux) aprovados no WSL; `go vet` e `go build` com GOOS=linux.
-- **Não executado:** `go test -race` (sem Go no WSL), `docker compose up` (API + worker no Compose) e os cenários de
-  homologação da spec (OOM, excesso de processos, saída gigante, reinício do worker, falta de espaço).
+- `docker compose up --build` no WSL (API e worker, `INFOEX_RUN_WORKERS=1`, fila em `~/infoex-run/data` com 0777 por
+  não haver root): `healthz` 200, alcançado também pelo Windows. Ponta a ponta com o Hub (`TestRunViewEndToEnd` do
+  Hub, branch `rotinas`): a conciliação de exemplo leu o extrato e o razão com os leitores no gVisor e devolveu 4
+  provas, 4 rupturas, o Excel e a planilha do cliente em ~10 s.
+- O WSL desliga sem sessão aberta e derruba os containers; no teste, uma sessão fica aberta (`sleep infinity`).
+- **Não executado:** `go test -race` (sem Go no WSL) e os cenários de homologação da spec (OOM, excesso de processos,
+  saída gigante, reinício do worker, falta de espaço).
 
 ## Gate de produção
 
