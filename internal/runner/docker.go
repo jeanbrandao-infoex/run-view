@@ -32,6 +32,10 @@ type Docker struct {
 }
 
 var ErrCleanup = errors.New("sandbox_cleanup_failed")
+
+// ErrAnalysisFailed: the script exited with an error. The Result still carries the bounded summary (stdout and
+// stderr, with the traceback), so the Hub can show the routine builder why it failed.
+var ErrAnalysisFailed = errors.New("analysis_failed")
 var imagePattern = regexp.MustCompile(`^(sha256:[a-f0-9]{64}|[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64})$`)
 
 // boundedWriter discards excess stdout without blocking or accumulating memory.
@@ -148,7 +152,7 @@ func (docker *Docker) Run(ctx context.Context, job jobs.Job) (result Result, run
 			continue
 		}
 		if state.Exit != 0 {
-			return Result{}, errors.New("analysis_failed")
+			return Result{Summary: limitSummary(state.Summary)}, ErrAnalysisFailed
 		}
 		// Collect while harness is still alive: tmpfs is lost when container stops.
 		return docker.collect(ctx, name, output, limitSummary(state.Summary))

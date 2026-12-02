@@ -71,6 +71,11 @@ func (worker *Worker) Once(parent context.Context) error {
 			if errors.Is(runErr, context.DeadlineExceeded) {
 				current.Error = "execution_timeout"
 			}
+			if errors.Is(runErr, runner.ErrAnalysisFailed) {
+				// The script itself failed: keep what it printed (the traceback) for the routine builder.
+				current.Error = "analysis_failed"
+				current.Summary = result.Summary
+			}
 			return nil
 		}
 		current.State = "completed"

@@ -100,3 +100,23 @@ func TestWorkerPersistsTerminalResult(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+type scriptFailure struct{}
+
+func (scriptFailure) Run(ctx context.Context, job jobs.Job) (runner.Result, error) {
+	return runner.Result{Summary: "Traceback: KeyError: 'Valor'"}, runner.ErrAnalysisFailed
+}
+
+// A failed script keeps its bounded output (the traceback) for the routine builder; other failures do not.
+func TestWorkerKeepsTheTracebackOfAFailedScript(t *testing.T) {
+	store, _ := jobs.NewStore(t.TempDir())
+	job, _, _ := store.Create("tenant", "key", jobs.Request{Code: "print(1)"})
+	service := &Worker{Store: store, Runner: scriptFailure{}}
+	if err := service.Once(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := store.Get(job.ID, "tenant")
+	if got.State != "failed" || got.Error != "analysis_failed" || !strings.Contains(got.Summary, "KeyError") || len(got.Outputs) != 0 {
+		t.Fatal(got)
+	}
+}
