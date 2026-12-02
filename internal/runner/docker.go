@@ -197,8 +197,17 @@ func limitSummary(summary string) string {
 	return summary[:limit]
 }
 
+// packWorkspace streams /workspace as a tar from inside the sandbox. `docker cp` cannot
+// see a tmpfs mount (it came back empty under runc, and under runsc the tmpfs lives only
+// inside the gVisor Sentry). The archive is untrusted: ExtractTar still accepts only flat,
+// plain files within the limits, so symlinks, directories and devices are rejected.
+const packWorkspace = `import os, sys, tarfile
+with tarfile.open(fileobj=sys.stdout.buffer, mode='w|') as archive:
+    for name in sorted(os.listdir('/workspace')):
+        archive.add('/workspace/' + name, arcname=name, recursive=False)`
+
 func (docker *Docker) collect(ctx context.Context, name, output, summary string) (Result, error) {
-	cmd := exec.CommandContext(ctx, "docker", "cp", name+":/workspace/.", "-")
+	cmd := exec.CommandContext(ctx, "docker", "exec", name, "python3", "-I", "-B", "-c", packWorkspace)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return Result{}, err

@@ -49,6 +49,22 @@ O ambiente inicial não tinha Go. O compilador foi obtido apenas para este works
 - **Não executado:** `go test -race` (precisa de cgo, e o WSL não tem Go) e `TestRunscIntegration` (o gVisor ainda
   não está instalado no WSL).
 
+## gVisor no WSL — 02/12/2026 (branch `rotinas`)
+
+- gVisor `release-20261123.2` instalado pelo repositório oficial no WSL Ubuntu 24.04 (Docker 28.5.1) e registrado
+  como runtime `runsc` com `reload` do Docker. Num container `runsc`, o `uname -r` devolve `4.19.0-gvisor`; no
+  `runc`, o kernel do WSL. Com `--network=none`, o container não alcança a internet.
+- Imagem `infoex-run-sandbox:local` construída com os leitores e o MarkItDown: 548 MB.
+- **Corrigido:** a coleta da `/workspace` usava `docker cp`, que não enxerga tmpfs: voltava vazia no `runc`, e no
+  `runsc` a tmpfs existe só dentro do gVisor. A coleta agora empacota a `/workspace` dentro do sandbox
+  (`docker exec … python3 -I -B -c`, `tarfile` sem recursão) e o pacote continua passando pelo `ExtractTar` (só
+  arquivos planos, sem links, pastas nem dispositivos, dentro dos limites).
+- `TestRunscIntegration` com runsc real: aprovado (execução, arquivo coletado, entrada somente leitura, sem rede,
+  sem socket do Docker, tempo limite). Nenhum container `infoex.run.managed` ficou para trás.
+- `api`, `jobs`, `runner` e `worker` (compilados para Linux) aprovados no WSL; `go vet` e `go build` com GOOS=linux.
+- **Não executado:** `go test -race` (sem Go no WSL), `docker compose up` (API + worker no Compose) e os cenários de
+  homologação da spec (OOM, excesso de processos, saída gigante, reinício do worker, falta de espaço).
+
 ## Gate de produção
 
 Homologar em servidor Linux com Docker/runsc antes de disponibilizar a ferramenta ao consultor. O teste `TestRunscIntegration` ajuda no smoke; os demais cenários da spec também são necessários. Não interpretar os testes com fake runner como verificação de segurança do sandbox.
