@@ -50,6 +50,8 @@ type Job struct {
 	Outputs     []Output  `json:"outputs"`
 	Summary     string    `json:"summary,omitempty"`
 	Error       string    `json:"error,omitempty"`
+	// Image is the sandbox image (sha256 digest) the job ran on: the Hub freezes it in the approved routine version.
+	Image string `json:"image,omitempty"`
 }
 
 func ValidID(s string) bool { return safeID.MatchString(s) }

@@ -22,7 +22,8 @@ func main() {
 	if err != nil {
 		log.Fatal("cannot open store")
 	}
-	executor := &runner.Docker{Root: store.Root, Image: os.Getenv("INFOEX_RUN_IMAGE")}
+	image := os.Getenv("INFOEX_RUN_IMAGE")
+	executor := &runner.Docker{Root: store.Root, Image: image}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	slots := 1
@@ -33,7 +34,7 @@ func main() {
 		}
 		slots = parsed
 	}
-	service := &worker.Worker{Store: store, Runner: executor, Slots: slots}
+	service := &worker.Worker{Store: store, Runner: executor, Slots: slots, Image: image}
 	if err = service.Loop(ctx); err != nil {
 		log.Fatal(err)
 	}

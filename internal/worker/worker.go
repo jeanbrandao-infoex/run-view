@@ -19,6 +19,8 @@ type Worker struct {
 	// Slots is how many jobs run at the same time, each in its own sandbox (default 1). Store.Claim is atomic
 	// under the store flock, so two slots never take the same job. The Hub queue decides who gets a slot.
 	Slots int
+	// Image is the sandbox image the runner uses (INFOEX_RUN_IMAGE), recorded on every finished job.
+	Image string
 }
 
 // MaxSlots caps concurrent sandboxes: each one may use 1 CPU and 512 MiB.
@@ -56,6 +58,7 @@ func (worker *Worker) Once(parent context.Context) error {
 	cancel()
 	<-watcherDone
 	_, err = worker.Store.Update(job.ID, job.TenantID, func(current *jobs.Job) error {
+		current.Image = worker.Image
 		if errors.Is(runErr, runner.ErrCleanup) {
 			current.State = "failed"
 			current.Error = "cleanup_failed"

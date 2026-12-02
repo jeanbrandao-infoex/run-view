@@ -82,12 +82,12 @@ func TestSlotsRunJobsAtTheSameTime(t *testing.T) {
 func TestWorkerPersistsTerminalResult(t *testing.T) {
 	store, _ := jobs.NewStore(t.TempDir())
 	job, _, _ := store.Create("tenant", "key", jobs.Request{Code: "print(1)"})
-	service := &Worker{Store: store, Runner: fakeRunner{}}
+	service := &Worker{Store: store, Runner: fakeRunner{}, Image: "sha256:" + strings.Repeat("a", 64)}
 	if err := service.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := store.Get(job.ID, "tenant")
-	if got.State != "completed" || len(got.Outputs) != 1 {
+	if got.State != "completed" || len(got.Outputs) != 1 || got.Image != service.Image {
 		t.Fatal(got)
 	}
 	job, _, _ = store.Create("tenant", "key2", jobs.Request{Code: "print(1)"})
